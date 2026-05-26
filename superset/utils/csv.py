@@ -14,10 +14,12 @@
 # KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations
 # under the License.
+from __future__ import annotations
+
 import logging
 import re
 import urllib.request
-from typing import Any, Optional, Union
+from typing import Any
 from urllib.error import URLError
 
 import numpy as np
@@ -45,6 +47,17 @@ def escape_value(value: str) -> str:
 
     http://georgemauer.net/2017/10/07/csv-injection.html
     """
+    # Strip null bytes which can bypass downstream checks and corrupt output
+    value = value.replace("\x00", "")
+
+    # Neutralize tab and newline characters that spreadsheet applications
+    # can interpret as field/record separators, enabling payload smuggling
+    # across cell boundaries.
+    value = value.replace("\t", " ")
+    value = value.replace("\r\n", " ")
+    value = value.replace("\r", " ")
+    value = value.replace("\n", " ")
+
     needs_escaping = problematic_chars_re.match(value) is not None
     is_negative_number = negative_number_re.match(value) is not None
 
@@ -65,7 +78,7 @@ def escape_value(value: str) -> str:
 
 
 def df_to_escaped_csv(df: pd.DataFrame, **kwargs: Any) -> Any:
-    def escape_values(v: Any) -> Union[str, Any]:
+    def escape_values(v: Any) -> str | Any:
         return escape_value(v) if isinstance(v, str) else v
 
     # Escape csv headers
@@ -82,8 +95,8 @@ def df_to_escaped_csv(df: pd.DataFrame, **kwargs: Any) -> Any:
 
 
 def get_chart_csv_data(
-    chart_url: str, auth_cookies: Optional[dict[str, str]] = None
-) -> Optional[bytes]:
+    chart_url: str, auth_cookies: dict[str, str] | None = None
+) -> bytes | None:
     content = None
     if auth_cookies:
         opener = urllib.request.build_opener()
@@ -99,8 +112,8 @@ def get_chart_csv_data(
 
 
 def get_chart_dataframe(
-    chart_url: str, auth_cookies: Optional[dict[str, str]] = None
-) -> Optional[pd.DataFrame]:
+    chart_url: str, auth_cookies: dict[str, str] | None = None
+) -> pd.DataFrame | None:
     # Disable all the unnecessary-lambda violations in this function
     # pylint: disable=unnecessary-lambda
     content = get_chart_csv_data(chart_url, auth_cookies)
