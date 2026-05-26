@@ -177,6 +177,19 @@ describe('ChartList Card View Tests', () => {
     });
   });
 
+  test('displays viz type badge on chart cards', async () => {
+    renderChartList(mockUser);
+
+    await screen.findByTestId('chart-list-view');
+    await waitFor(() => {
+      expect(screen.getByText(mockCharts[0].slice_name)).toBeInTheDocument();
+    });
+
+    // Each chart card should show its viz_type as a label
+    expect(screen.getByText(mockCharts[0].viz_type)).toBeInTheDocument();
+    expect(screen.getByText(mockCharts[1].viz_type)).toBeInTheDocument();
+  });
+
   test('export chart api called when export button is clicked', async () => {
     renderChartList(mockUser);
 

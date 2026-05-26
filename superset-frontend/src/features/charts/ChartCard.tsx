@@ -18,7 +18,7 @@
  */
 import { t } from '@apache-superset/core/translation';
 import { isFeatureEnabled, FeatureFlag } from '@superset-ui/core';
-import { css } from '@apache-superset/core/theme';
+import { css, useTheme } from '@apache-superset/core/theme';
 import { Link, useHistory } from 'react-router-dom';
 import {
   ConfirmStatusChange,
@@ -73,6 +73,7 @@ export default function ChartCard({
   getData,
 }: ChartCardProps) {
   const history = useHistory();
+  const theme = useTheme();
   const canEdit = hasPerm('can_write');
   const canDelete = hasPerm('can_write');
   const canExport = hasPerm('can_export');
@@ -189,6 +190,22 @@ export default function ChartCard({
         imgFallbackURL={assetUrl(
           '/static/assets/images/chart-card-fallback.svg',
         )}
+        titleRight={
+          chart.viz_type ? (
+            <Label
+              css={css`
+                font-size: ${theme.fontSizeSM}px;
+                line-height: 1;
+                max-width: 120px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+              `}
+            >
+              {chart.viz_type}
+            </Label>
+          ) : undefined
+        }
         description={t('Modified %s', chart.changed_on_delta_humanized)}
         coverLeft={<FacePile users={chart.owners || []} />}
         coverRight={<Label>{chart.datasource_name_text}</Label>}
