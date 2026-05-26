@@ -64,6 +64,32 @@ def test_escape_value():
     assert result == "' =10+2"
 
 
+def test_escape_value_strips_null_bytes():
+    assert csv.escape_value("\x00safe") == "safe"
+    assert csv.escape_value("be\x00fore") == "before"
+    assert csv.escape_value("\x00") == ""
+
+
+def test_escape_value_neutralizes_tabs():
+    assert csv.escape_value("col1\tcol2") == "col1 col2"
+    assert csv.escape_value("\tvalue") == " value"
+
+
+def test_escape_value_neutralizes_newlines():
+    assert csv.escape_value("line1\nline2") == "line1 line2"
+    assert csv.escape_value("line1\r\nline2") == "line1 line2"
+    assert csv.escape_value("line1\rline2") == "line1 line2"
+
+
+def test_escape_value_combined_control_chars():
+    assert csv.escape_value("a\tb\nc\r\nd\x00e") == "a b c de"
+
+
+def test_escape_value_tab_before_formula():
+    result = csv.escape_value("\t=cmd")
+    assert result == "' =cmd"
+
+
 def fake_get_chart_csv_data_none(chart_url, auth_cookies=None):
     return None
 
@@ -175,7 +201,7 @@ def test_df_to_escaped_csv():
         [r"'=cmd\\|' /C calc'!A0"],
         ['"\'""""=b"'],
         ["' =a"],
-        ["\x00"],
+        ['""'],
     ]
 
     df = pa.array([1, None]).to_pandas(integer_object_nulls=True).to_frame()
